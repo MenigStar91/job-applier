@@ -65,3 +65,17 @@ discard successful fetches. An unsuccessful source makes the command exit
 nonzero so a scheduled run can report failures. The initial ranker flags title,
 location, experience, and compensation uncertainty for review. It does not
 submit applications or claim to verify compensation from the feeds.
+
+## Tailor a resume for a posting
+
+After discovery, use the posting ID emitted in the review output:
+
+```bash
+python -m jobs.resume 'provider:board:posting-id' --output .private/resumes/role.pdf
+```
+
+The generator ranks existing skills, experience highlights, and projects from
+the shared JSON against the posting. It keeps employers, dates, titles, and
+claims from the source data. The PDF is text-selectable. Check the selected
+projects in the command output. Future submission adapters can call the same
+renderer with the selected posting and use the generated PDF as the attachment.
