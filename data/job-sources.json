@@ -1,4 +1,8 @@
 {
   "schemaVersion": 1,
-  "sources": []
+  "sources": [
+    {"company": "Stripe", "provider": "greenhouse", "board": "stripe"},
+    {"company": "Palantir", "provider": "lever", "board": "palantir"},
+    {"company": "OpenAI", "provider": "ashby", "board": "openai"}
+  ]
 }

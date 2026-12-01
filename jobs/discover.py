@@ -116,14 +116,24 @@ def rank(job, preferences):
         evidence.append("Location unavailable")
 
     years = preferences.get("candidateExperienceYears")
-    minima = []
-    for line in re.split(r"[\n.;]|(?<=\))\s+", description):
+    required = []
+    preferred = []
+    section_is_preferred = False
+    for line in re.split(r"[\n;]|\.(?=\s|$)", description):
+        if re.match(r"\s*(?:preferred|nice to have|bonus)\b", line, re.I):
+            section_is_preferred = True
+        elif re.match(r"\s*(?:required|minimum|basic)\b", line, re.I):
+            section_is_preferred = False
         for match in YEARS.finditer(line):
             context = line[max(0, match.start() - 55):match.end() + 85]
             if re.search(r"experience|professional|industry", context, re.I):
-                minima.append((float(match.group(1)), " ".join(context.split())))
-    if minima and years is not None:
-        minimum, snippet = min(minima)
+                is_preferred = section_is_preferred or re.search(r"\b(?:preferred|nice to have|bonus)\b", context, re.I)
+                bucket = preferred if is_preferred else required
+                bucket.append((float(match.group(1)), " ".join(context.split())))
+    if preferred:
+        evidence.append(f"Preferred experience evidence: {preferred[0][1]}")
+    if required and years is not None:
+        minimum, snippet = max(required, key=lambda entry: entry[0])
         evidence.append(f"Experience evidence: {snippet}")
         if minimum <= years:
             score += 2

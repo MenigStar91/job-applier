@@ -46,7 +46,7 @@ The application route requires an Authorization bearer header. Keep it on localh
 5. **Applications.** Build fixtures and adapters for supported employer forms first. Map fields to the application profile, then verify control values and uploads before submission. Send unknown answers, sign-in challenges, and attestations to review. Use a single submission record per requisition. Persist the submission attempt before sending and reconcile ambiguous results before retrying. Store confirmation IDs or timestamps. Enable unattended submission per supported provider only once its rules, confirmations, and duplicate handling are verified. Workday tenants require individual verification. Keep LinkedIn Easy Apply and Indeed Apply in the manual workflow unless an official integration authorizes automation.
 6. **Scheduling and deployment.** Add CLI commands for fetch, rank, review, and application execution. Schedule fetch and rank separately from submission. Add bounded concurrency per source, backoff, and history exports before introducing multiple workers.
 
-The source registry starts empty. Listing coverage depends on the sources configured and the access each exposes.
+The source registry starts with verified public feeds for Stripe, Palantir, and OpenAI. Listing coverage depends on the sources configured and the access each exposes.
 
 ## Discover jobs
 
