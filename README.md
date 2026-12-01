@@ -8,7 +8,7 @@ The profile is versioned JSON. The attached November 2026 resume is the authorit
 | --- | --- | --- |
 | Profile | JSON in Git, with a Git-ignored local application profile | Easy to edit and diff. Plan a schema and validation when extending the form data. |
 | Profile API | FastAPI and OpenAPI on localhost | The CLI and browser runner share one data contract. The public site can load its own build-time copy. |
-| Portfolio | Astro static build on GitHub Pages | No backend hosting bill. Profile changes require rebuilding the site. |
+| Portfolio | Python-generated static site on GitHub Pages | No backend hosting bill. Profile changes require rebuilding the site. |
 | Job ingestion and queue | Python adapters and SQLite with a single writer | Durable state on one machine. A shared database and queue make sense when independent workers need to share state. |
 | Scheduling and forms | Local cron or launchd for ingestion and Playwright for supported forms | A local runner owns its application session. Scheduled work needs an awake machine. A Chrome extension can add an interactive form review surface later. |
 
@@ -21,14 +21,14 @@ The profile is versioned JSON. The attached November 2026 resume is the authorit
 | GET /api/v1/application-profile | Public profile plus local contact, education details, and application answers |
 | GET /docs | Interactive API documentation |
 
-Clone the companion `MenigStar91/diksha-portfolio` repository next to this one. Its `data/profile.json` is the public profile source of truth. Copy it locally whenever you want to refresh the profile. Keep the job applier repository private.
+The final public portfolio publishes its profile at https://menigstar91.github.io/api/profile.json. Copy it locally when refreshing the job applier profile. Keep the job applier repository private.
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 mkdir -p .private
-cp ../diksha-portfolio/data/profile.json .private/profile.json
+curl -fsSL https://menigstar91.github.io/api/profile.json -o .private/profile.json
 cp -n data/application-profile.example.json .private/application-profile.json
 cp -n data/job-preferences.example.json .private/job-preferences.json
 export PROFILE_API_TOKEN="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
@@ -79,3 +79,20 @@ the shared JSON against the posting. It keeps employers, dates, titles, and
 claims from the source data. The PDF is text-selectable. Check the selected
 projects in the command output. Future submission adapters can call the same
 renderer with the selected posting and use the generated PDF as the attachment.
+
+## Review and prepare applications
+
+```bash
+python -m jobs.discover
+python -m jobs.review list --limit 15
+python -m jobs.review prepare 'provider:board:posting-id'
+python -m jobs.review dismiss 'provider:board:posting-id'
+```
+
+The shortlist ranks stored postings using your local preferences and shows the
+location, employer URL, last-seen timestamp, and match evidence. Confirm that
+the posting is open and that the role and compensation meet your requirements.
+Preparing a posting creates its tailored PDF under `.private/applications/`
+and prints the PDF path and employer link. Prepared and dismissed postings
+leave the shortlist. Re-running discovery preserves these decisions. Preparation
+is local and does not contact the employer or submit an application.
