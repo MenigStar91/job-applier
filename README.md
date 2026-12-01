@@ -47,3 +47,21 @@ The application route requires an Authorization bearer header. Keep it on localh
 6. **Scheduling and deployment.** Add CLI commands for fetch, rank, review, and application execution. Schedule fetch and rank separately from submission. Add bounded concurrency per source, backoff, and history exports before introducing multiple workers.
 
 The source registry starts empty. Listing coverage depends on the sources configured and the access each exposes.
+
+## Discover jobs
+
+Set `data/job-sources.json` to include your selected ATS boards. Each source
+has a `company`, `provider` (`greenhouse`, `lever`, or `ashby`), and `board`
+(the provider's public board identifier). Then run:
+
+```bash
+python -m jobs.discover
+```
+
+The command fetches published jobs, stores source IDs and descriptions in
+`.private/jobs.sqlite3`, and emits candidate jobs as JSON Lines with match
+evidence. Multiple sources run concurrently, and a failed source does not
+discard successful fetches. An unsuccessful source makes the command exit
+nonzero so a scheduled run can report failures. The initial ranker flags title,
+location, experience, and compensation uncertainty for review. It does not
+submit applications or claim to verify compensation from the feeds.
