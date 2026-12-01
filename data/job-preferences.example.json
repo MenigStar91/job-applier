@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "roleFamilies": ["backend_engineering", "software_engineering", "data_engineering"],
+  "candidateExperienceYears": null,
+  "locations": ["India"],
+  "allowRemote": true,
+  "compensation": {
+    "currency": "INR",
+    "minimumAnnualCtc": null,
+    "minimumAnnualBase": null,
+    "unknown": "review"
+  },
+  "submissionMode": "review",
+  "dailySubmissionLimit": 0
+}

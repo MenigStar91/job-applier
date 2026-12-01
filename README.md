@@ -1,1 +1,49 @@
-# job-applier
+# Job applier
+
+## Architecture
+
+The profile is versioned JSON. The attached November 2026 resume is the authority for recent employment, education, and featured projects. The existing portfolio supplies archived projects, campus activities, and community links. Keep dates at their source precision. Resolve discrepancies manually when importing new data.
+
+| Layer | Initial stack | Trade-off |
+| --- | --- | --- |
+| Profile | JSON in Git, with a Git-ignored local application profile | Easy to edit and diff. Plan a schema and validation when extending the form data. |
+| Profile API | FastAPI and OpenAPI on localhost | The CLI and browser runner share one data contract. The public site can load its own build-time copy. |
+| Portfolio | Astro static build on GitHub Pages | No backend hosting bill. Profile changes require rebuilding the site. |
+| Job ingestion and queue | Python adapters and SQLite with a single writer | Durable state on one machine. A shared database and queue make sense when independent workers need to share state. |
+| Scheduling and forms | Local cron or launchd for ingestion and Playwright for supported forms | A local runner owns its application session. Scheduled work needs an awake machine. A Chrome extension can add an interactive form review surface later. |
+
+## Profile API
+
+| Endpoint | Response |
+| --- | --- |
+| GET /api/v1/profile | Complete public profile |
+| GET /api/v1/profile/{category} | Identity, summary, skills, experience, education, projects, openSource, or archive |
+| GET /api/v1/application-profile | Public profile plus local contact, education details, and application answers |
+| GET /docs | Interactive API documentation |
+
+Clone the companion `MenigStar91/diksha-portfolio` repository next to this one. Its `data/profile.json` is the public profile source of truth. Copy it locally whenever you want to refresh the profile. Keep the job applier repository private.
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+mkdir -p .private
+cp ../diksha-portfolio/data/profile.json .private/profile.json
+cp -n data/application-profile.example.json .private/application-profile.json
+cp -n data/job-preferences.example.json .private/job-preferences.json
+export PROFILE_API_TOKEN="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
+python -m uvicorn api.main:app --host 127.0.0.1
+```
+
+The application route requires an Authorization bearer header. Keep it on localhost. Keep the resume PDF, personal contact details, preferences, account settings, and browser state in .private or the operating system credential store as appropriate. Leave unknown application answers null until you confirm them. Publish only the public data and the static site build.
+
+## Build order
+
+1. **Profile foundation.** Curate the canonical profile from the resume and existing site. Verify the category endpoints and protected application profile locally.
+2. **Portfolio.** Lead with backend engineering and IIT Jodhpur. Show the Arcesium experience, FiFi, and Trajectory Monitoring above the project archive. Use native View Transitions between project cards and detail pages, a lightly animated experience timeline, normal links, and reduced-motion support. Test mobile, keyboard navigation, and the production Pages build before deployment.
+3. **Job discovery and ranking.** Populate the independent source registry with a company, connector type, board ID or URL, and collection cadence per entry. Start with Greenhouse, Lever, and Ashby published feeds and direct career pages with supported interfaces. Import job alert links or pasted URLs for boards where direct collection is unavailable. Fetch all available pages per configured source, save checkpoints, and record source errors. Retain provider requisition IDs, posting URLs, posted dates, raw descriptions, and normalized job fields. Deduplicate using canonical application links and requisition IDs.
+4. **Matching.** Extract responsibilities, required versus preferred experience, seniority signals, location, and offer components. Rank by work and qualifications. Company-specific aliases such as SDE II, MTS, and LTMS are hints with provenance, with the description taking priority. Record evidence for each decision. Route missing compensation or ambiguous seniority to review. Use an evaluated rules baseline before adding optional local semantic models.
+5. **Applications.** Build fixtures and adapters for supported employer forms first. Map fields to the application profile, then verify control values and uploads before submission. Send unknown answers, sign-in challenges, and attestations to review. Use a single submission record per requisition. Persist the submission attempt before sending and reconcile ambiguous results before retrying. Store confirmation IDs or timestamps. Enable unattended submission per supported provider only once its rules, confirmations, and duplicate handling are verified. Workday tenants require individual verification. Keep LinkedIn Easy Apply and Indeed Apply in the manual workflow unless an official integration authorizes automation.
+6. **Scheduling and deployment.** Add CLI commands for fetch, rank, review, and application execution. Schedule fetch and rank separately from submission. Add bounded concurrency per source, backoff, and history exports before introducing multiple workers.
+
+The source registry starts empty. Listing coverage depends on the sources configured and the access each exposes.

@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "contact": {
+    "email": null,
+    "phone": null
+  },
+  "educationDetails": {
+    "iitJodhpur": {
+      "cgpa": null,
+      "cgpaScale": null
+    }
+  },
+  "answers": {
+    "workAuthorization": null,
+    "sponsorshipRequired": null,
+    "noticePeriodDays": null
+  }
+}
