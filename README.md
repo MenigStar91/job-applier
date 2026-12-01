@@ -96,3 +96,5 @@ Preparing a posting creates its tailored PDF under `.private/applications/`
 and prints the PDF path and employer link. Prepared and dismissed postings
 leave the shortlist. Re-running discovery preserves these decisions. Preparation
 is local and does not contact the employer or submit an application.
+
+For agent-assisted search, application materials, referrals, and interview prep, see the [job search playbook](docs/job-search-playbook.md).
