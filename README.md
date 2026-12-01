@@ -98,3 +98,23 @@ leave the shortlist. Re-running discovery preserves these decisions. Preparation
 is local and does not contact the employer or submit an application.
 
 For agent-assisted search, application materials, referrals, and interview prep, see the [job search playbook](docs/job-search-playbook.md).
+
+## Employer form integration test
+
+Install a browser and run the loopback test:
+
+```bash
+python -m playwright install chromium
+python -m unittest discover -s tests -v
+```
+
+The test uses Oracle requisition 349043 as its scenario, a synthetic candidate,
+and a locally hosted application form. It renders a tailored PDF, maps
+the fields, attaches the PDF, submits to the mock server, and verifies that
+the response identifies the same posting. Set `CHROMIUM_PATH` to use an
+existing Chromium executable.
+
+The reusable browser functions accept a verified origin and explicit field
+labels. A live provider still needs a verified form mapping and a receipt
+extractor matching that provider's confirmation screen. The loopback test
+does not represent Oracle's production form or submit to Oracle.
