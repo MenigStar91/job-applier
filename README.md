@@ -130,7 +130,7 @@ share stable posting IDs. The existing shortlist and PDF preparation work
 with those IDs. The request sends search filters only, and outbound
 application links may lead to employer sites.
 
-### Fill or submit a prepared application
+### Discover, tailor, fill, and submit a mapped application
 
 Start with `data/employer-form.example.json` and save a posting-specific mapping
 under `.private/`. Use the exact stored posting URL, verified employer form URL,
@@ -138,10 +138,10 @@ and visible labels. Put private answers only in the local mapping or application
 profile. Install Chromium with `python -m playwright install chromium`.
 
 ```bash
-python -m jobs.apply '<prepared-job-id>' --mapping .private/employer-form.json
+python -m jobs.apply '<job-id>' --mapping .private/employer-form.json --refresh
 ```
 
-The browser fills mapped text inputs and attaches the prepared PDF. Review
+Use `--refresh` to fetch jobs first, or omit it to use the saved catalogue. If no tailored PDF has been prepared, the command generates it from the local profile before opening the browser. The browser fills mapped text and dropdown fields and attaches the PDF directly to the file input. Review
 screening questions and submit in Chromium when ready. For a fully verified
 mapping, add `--submit` to send this one application and record its receipt.
 That mode requires the expected receipt URL, a visible confirmation selector,
@@ -152,3 +152,11 @@ before retrying. Manual submissions are not recorded automatically.
 The sample mapping is illustrative. Live provider mappings must be verified
 against their actual form and confirmation page. Sign-in gates, attestations,
 and unmapped required fields may require manual completion.
+
+For an embedded application provide both `frame_selector` and the exact HTTPS
+`frame_url`. Use `resume_selector` for a hidden file input attached through
+a custom upload button. Map dropdowns in `choices` using their accessible
+labels. Supply the actual option text as the answer when the site uses
+something more specific than Yes or No. Screening answers, CAPTCHA, sign-in,
+consent, and receipt formats vary by employer. Verify each mapping before
+using `--submit`.

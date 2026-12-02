@@ -32,6 +32,9 @@ class ApplicationMock(BaseHTTPRequestHandler):
         self.wfile.write(body.encode())
 
     def do_GET(self):
+        if self.path == "/host":
+            self.html(200, '<iframe name="application" src="/"></iframe>')
+            return
         if self.path == "/receipt":
             self.html(200, f'<output id="confirmation" data-job-id="{JOB_ID}">mock-{JOB_ID}-001</output>')
             return
@@ -42,7 +45,10 @@ class ApplicationMock(BaseHTTPRequestHandler):
                 <label>First name<input name="first_name" required></label>
                 <label>Last name<input name="last_name" required></label>
                 <label>Email<input name="email" type="email" required></label>
-                <label>Resume<input name="resume" type="file" accept=".pdf" required></label>
+                <label>Previously employed<select name="previously_employed">
+                    <option value="">Select</option><option>No</option><option>Yes</option>
+                </select></label>
+                <label>Resume<input id="resume" name="resume" type="file" accept=".pdf" required hidden></label>
                 <button type="submit">Submit test application</button>
             </form>
         """)
@@ -53,7 +59,7 @@ class ApplicationMock(BaseHTTPRequestHandler):
         parts = BytesParser(policy=policy.default).parsebytes(header + body)
         values = {part.get_param("name", header="content-disposition"): part.get_payload(decode=True)
                   for part in parts.iter_parts()}
-        valid = all(values.get(k) == v.encode() for k, v in {**ANSWERS, "job_id": JOB_ID}.items())
+        valid = all(values.get(k) == v.encode() for k, v in {**ANSWERS, "job_id": JOB_ID, "previously_employed": "No"}.items())
         if not valid or not values.get("resume", b"").startswith(b"%PDF-"):
             self.html(400, "Expected mapped fields and PDF")
             return
@@ -87,16 +93,23 @@ class EmployerFormTest(unittest.TestCase):
                     self.assertEqual(selected, ["Database project"])
                     browser = playwright.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
                     try:
-                        page = browser.new_page()
-                        page.goto(base)
+                        host = browser.new_page()
+                        host.goto(base + "/host")
+                        page = host.frame(name="application")
+                        self.assertIsNotNone(page)
                         with self.assertRaisesRegex(ValueError, "origin changed"):
                             fill_application(page, "https://example.invalid", FIELDS, ANSWERS, "Resume", pdf)
                         with self.assertRaisesRegex(ValueError, "Missing application answers"):
                             fill_application(page, base, FIELDS, {"first_name": "Test"}, "Resume", pdf)
-                        fill_application(page, base, FIELDS, ANSWERS, "Resume", pdf)
+                        fill_application(
+                            page, base, FIELDS, {**ANSWERS, "previously_employed": False},
+                            "Resume", pdf, resume_selector="#resume",
+                            choices={"previously_employed": "Previously employed"},
+                        )
                         mapping = {
                             "form_url": base + "/",
                             "resume_label": "Resume",
+                            "resume_selector": "#resume",
                             "submit_button": "Submit test application",
                             "employer_job_id": JOB_ID,
                             "receipt": {"url": base + "/receipt", "selector": "#confirmation"},
