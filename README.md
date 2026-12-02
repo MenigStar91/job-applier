@@ -118,3 +118,14 @@ The reusable browser functions accept a verified origin and explicit field
 labels. A live provider still needs a verified form mapping and a receipt
 extractor matching that provider's confirmation screen. The loopback test
 does not represent Oracle's production form or submit to Oracle.
+
+
+### FreeHire discovery
+
+The registry includes a keyless public FreeHire search for backend roles in
+India. Edit its `filters` in `data/job-sources.json` to change the search
+or add more role searches. Filters follow the [FreeHire API reference](https://freehire.me/docs/api).
+Each configured search fetches one bounded page. Overlapping FreeHire queries
+share stable posting IDs. The existing shortlist and PDF preparation work
+with those IDs. The request sends search filters only, and outbound
+application links may lead to employer sites.

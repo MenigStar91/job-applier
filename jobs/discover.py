@@ -7,7 +7,7 @@ import sqlite3
 import sys
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import quote, urlsplit
+from urllib.parse import quote, urlencode, urlsplit
 from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -46,9 +46,16 @@ def plain(value):
 
 def normalize(source, payload):
     provider = source["provider"]
-    rows = payload if provider == "lever" else payload["jobs"]
+    rows = payload if provider == "lever" else payload["data" if provider == "freehire" else "jobs"]
     for row in rows:
-        if provider == "greenhouse":
+        if provider == "freehire":
+            identifier = row["public_slug"]
+            title, url = row["title"], row.get("apply_url") or row.get("url")
+            if not url:
+                continue
+            location = row.get("location")
+            description = plain(row.get("description"))
+        elif provider == "greenhouse":
             title, url = row["title"], row["absolute_url"]
             location = (row.get("location") or {}).get("name")
             description = plain(row.get("content"))
@@ -72,8 +79,8 @@ def normalize(source, payload):
         if parts.scheme != "https" or not parts.hostname or parts.username:
             continue
         yield {
-            "id": f'{provider}:{source["board"]}:{identifier}',
-            "company": source["company"],
+            "id": f"freehire:{identifier}" if provider == "freehire" else f'{provider}:{source["board"]}:{identifier}',
+            "company": row["company"] if provider == "freehire" else source["company"],
             "provider": provider,
             "title": title,
             "location": location or "",
@@ -151,7 +158,15 @@ def rank(job, preferences):
 
 def fetch(source):
     provider = source["provider"]
-    url = FEEDS[provider].format(quote(source["board"], safe=""))
+    if provider == "freehire":
+        filters = source["filters"]
+        limit = filters.get("limit", 25)
+        if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= 100:
+            raise ValueError("FreeHire limit must be an integer from 1 to 100")
+        query = urlencode({**filters, "limit": limit}, doseq=True)
+        url = f"https://freehire.me/api/v1/agent/jobs/search?{query}"
+    else:
+        url = FEEDS[provider].format(quote(source["board"], safe=""))
     request = Request(url, headers={"User-Agent": "job-applier/0.1", "Accept": "application/json"})
     with urlopen(request, timeout=20) as response:
         body = response.read(20_000_001)
