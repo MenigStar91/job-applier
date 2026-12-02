@@ -1,5 +1,7 @@
 """Browser integration test using a loopback form and an Oracle requisition."""
 import os
+import sqlite3
+from unittest.mock import patch
 import tempfile
 import threading
 import unittest
@@ -10,6 +12,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
+from jobs.apply import send
 from jobs.employer_form import fill_application, verify_receipt
 from jobs.resume import render
 
@@ -91,9 +94,22 @@ class EmployerFormTest(unittest.TestCase):
                         with self.assertRaisesRegex(ValueError, "Missing application answers"):
                             fill_application(page, base, FIELDS, {"first_name": "Test"}, "Resume", pdf)
                         fill_application(page, base, FIELDS, ANSWERS, "Resume", pdf)
-                        page.get_by_role("button", name="Submit test application").click()
-                        self.assertEqual(verify_receipt(page, base + "/receipt", "#confirmation", JOB_ID),
-                                         f"mock-{JOB_ID}-001")
+                        mapping = {
+                            "form_url": base + "/",
+                            "resume_label": "Resume",
+                            "submit_button": "Submit test application",
+                            "employer_job_id": JOB_ID,
+                            "receipt": {"url": base + "/receipt", "selector": "#confirmation"},
+                        }
+                        with sqlite3.connect(":memory:") as db, patch("jobs.apply.validate_url"):
+                            db.execute("CREATE TABLE submissions (job_id TEXT PRIMARY KEY, receipt TEXT)")
+                            self.assertEqual(send(db, page, JOB_ID, mapping), f"mock-{JOB_ID}-001")
+                            self.assertEqual(db.execute("SELECT receipt FROM submissions").fetchone(),
+                                             (f"mock-{JOB_ID}-001",))
+                            page.goto(base)
+                            with self.assertRaises(sqlite3.IntegrityError):
+                                send(db, page, JOB_ID, mapping)
+                            page.goto(base + "/receipt")
                         with self.assertRaisesRegex(ValueError, "another posting"):
                             verify_receipt(page, base + "/receipt", "#confirmation", "different")
                     finally:

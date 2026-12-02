@@ -129,3 +129,26 @@ Each configured search fetches one bounded page. Overlapping FreeHire queries
 share stable posting IDs. The existing shortlist and PDF preparation work
 with those IDs. The request sends search filters only, and outbound
 application links may lead to employer sites.
+
+### Fill or submit a prepared application
+
+Start with `data/employer-form.example.json` and save a posting-specific mapping
+under `.private/`. Use the exact stored posting URL, verified employer form URL,
+and visible labels. Put private answers only in the local mapping or application
+profile. Install Chromium with `python -m playwright install chromium`.
+
+```bash
+python -m jobs.apply '<prepared-job-id>' --mapping .private/employer-form.json
+```
+
+The browser fills mapped text inputs and attaches the prepared PDF. Review
+screening questions and submit in Chromium when ready. For a fully verified
+mapping, add `--submit` to send this one application and record its receipt.
+That mode requires the expected receipt URL, a visible confirmation selector,
+and a receipt element whose `data-job-id` matches the employer requisition.
+An interrupted send leaves a pending attempt in SQLite. Check the employer
+before retrying. Manual submissions are not recorded automatically.
+
+The sample mapping is illustrative. Live provider mappings must be verified
+against their actual form and confirmation page. Sign-in gates, attestations,
+and unmapped required fields may require manual completion.

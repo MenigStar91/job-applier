@@ -1,0 +1,21 @@
+{
+  "job_id": "provider:example:123",
+  "posting_url": "https://jobs.example.com/postings/123",
+  "form_url": "https://jobs.example.com/postings/123/apply",
+  "fields": {
+    "first_name": "First name",
+    "last_name": "Last name",
+    "email": "Email"
+  },
+  "answers": {
+    "first_name": "Your first name",
+    "last_name": "Your last name"
+  },
+  "resume_label": "Resume",
+  "submit_button": "Submit application",
+  "employer_job_id": "123",
+  "receipt": {
+    "url": "https://jobs.example.com/postings/123/confirmation",
+    "selector": "#confirmation-id"
+  }
+}

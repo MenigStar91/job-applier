@@ -36,12 +36,15 @@ def shortlist(db, preferences, limit):
     return sorted(candidates, key=lambda item: (-item["score"], item["company"], item["title"], item["id"]))[:limit]
 
 
+def resume_path(private, job_id):
+    return private / "applications" / hashlib.sha256(job_id.encode()).hexdigest() / "resume.pdf"
+
+
 def prepare(db, job, private):
     from jobs.resume import render
 
-    directory = private / "applications" / hashlib.sha256(job["id"].encode()).hexdigest()
-    pdf = directory / "resume.pdf"
-    draft = directory / "resume.pending.pdf"
+    pdf = resume_path(private, job["id"])
+    draft = pdf.with_name("resume.pending.pdf")
     projects = render(load_json(private / "profile.json"), load_json(private / "application-profile.json"), job, draft)
     draft.replace(pdf)
     with db:
