@@ -160,3 +160,35 @@ labels. Supply the actual option text as the answer when the site uses
 something more specific than Yes or No. Screening answers, CAPTCHA, sign-in,
 consent, and receipt formats vary by employer. Verify each mapping before
 using `--submit`.
+
+### Run the recent-posting workflow
+
+```bash
+cp .env.example .env
+python -m jobs.run_workflow --hours 48
+python -m jobs.run_workflow --job-id '<job-id>' --mapping .private/employer-form.json --no-ai
+```
+
+The runner refreshes the configured sources and uses the publication timestamps
+of ranked matches from that refresh. Listings with missing timestamps or only
+an update timestamp remain available through the regular discovery and review
+commands. A selected job must appear in the current window. The existing
+application command prepares the PDF and opens Chromium for review by default.
+Use `--submit` with a locally approved mapping and verified receipt rules.
+
+For a verified login page, a local mapping may include an `auth` object with
+`portal`, `url`, `username_label`, and `password_label`. The runner reads a
+complete credential pair from `JOB_PORTAL_<PORTAL>_USER` and
+`JOB_PORTAL_<PORTAL>_PASS`, the optional OS keyring
+(service `job-applier:<portal>`), or the configured default pair. Finish sign-in
+and any verification in Chromium. Put local settings in `.env` as
+`KEY=value` assignments. Exported environment variables take precedence.
+
+For optional screening drafts, add `unmapped_questions` to the local mapping
+as an object keyed by existing text field keys. Set each value to the exact
+question, and provide `ai_facts` as a short list of facts approved for sending
+to the configured model provider. Local mapped and profile answers take
+precedence. Drafts are cached per posting, question, facts, and model in the
+local SQLite database. Review drafts in Chromium and copy approved wording
+into the mapping's `answers` before using `--submit`. Use `--no-ai` to disable
+both drafting and reuse of generated drafts.
