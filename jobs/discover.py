@@ -86,6 +86,12 @@ def normalize(source, payload):
             "location": location or "",
             "workplaceType": row.get("workplaceType"),
             "description": description,
+            "posted_at": row.get({
+                "freehire": "posted_at",
+                "greenhouse": "first_published",
+                "lever": "createdAt",
+                "ashby": "publishedAt",
+            }[provider]),
             "url": url,
         }
 
